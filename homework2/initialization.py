@@ -15,8 +15,8 @@ def init_uniform(m: LinearLayer, low: float = 0.0, high: float = 1.0, **_) -> No
 
 def init_normal(m: LinearLayer, mean: float = 0.0, std: float = 1.0, **_) -> None:
     """Normal init with mean and std."""
-    m.weight[:] = random.normal(loc=mean, scale=std, size=m.weight.shape)
-    m.bias[:] = random.normal(loc=mean, scale=std, size=m.bias.shape)
+    m.weight[:] = random.normal(loc=mean, scale=std, size=m.weight.shape).astype(np.float32)
+    m.bias[:] = random.normal(loc=mean, scale=std, size=m.bias.shape).astype(np.float32)
         
 def init_default(m: LinearLayer, **_) -> None:
     """Default pytorch (LeCun uniform) init."""

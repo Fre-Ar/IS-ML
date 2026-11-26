@@ -1,5 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import LogNorm
+from matplotlib.patches import Patch
 from data import CLASS_NAMES
 from training import Trainer
 
@@ -130,6 +132,79 @@ def plot_mse_per_category(
     ax.set_ylim(0, max(mean_mses) * 1.15)
     ax.legend()
     ax.grid(axis="y", linestyle=":", alpha=0.6)
+
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=300)
+    plt.show()
+    
+    
+def plot_lr_init_heatmap(
+    mse_grid: np.ndarray,
+    lrs,
+    sigma_sqs,
+    baseline_mse: float,
+    save_path: str = FOLDER+"lr_vs_init_heatmap.png",
+):
+    """Plot the B.2 validation MSE heatmap with a distinct color for diverged runs."""
+    fig, ax = plt.subplots(figsize=(10, 6.5))
+
+    # Mask NaN/diverged entries and set their display color to dark charcoal
+    masked_grid = np.ma.masked_invalid(mse_grid)
+    cmap = plt.cm.viridis_r.copy()
+    cmap.set_bad(color="#2b2b2b")
+
+    valid_vals = mse_grid[np.isfinite(mse_grid)]
+    vmin = float(np.min(valid_vals))
+    vmax = float(np.max(valid_vals))
+
+    im = ax.imshow(
+        masked_grid,
+        aspect="auto",
+        cmap=cmap,
+        norm=LogNorm(vmin=vmin, vmax=vmax),
+    )
+
+    # Annotate every cell with its exact MSE or 'NaN / Div.'
+    for r in range(len(lrs)):
+        for c in range(len(sigma_sqs)):
+            val = mse_grid[r, c]
+            if np.isfinite(val):
+                # Highlight cells that beat the trivial mean-image baseline
+                text_color = "white" if val > np.sqrt(vmin * vmax) else "black"
+                weight = "bold" if val < baseline_mse else "normal"
+                ax.text(
+                    c, r, f"{val:.4f}",
+                    ha="center", va="center",
+                    color=text_color, fontsize=8.5, fontweight=weight,
+                )
+            else:
+                ax.text(
+                    c, r, "Diverged",
+                    ha="center", va="center",
+                    color="white", fontsize=8, fontweight="bold",
+                )
+
+    ax.set_xticks(np.arange(len(sigma_sqs)))
+    ax.set_xticklabels([f"{s:.1f}" for s in sigma_sqs])
+    ax.set_yticks(np.arange(len(lrs)))
+    ax.set_yticklabels([f"{lr:g}" for lr in lrs])
+
+    ax.set_xlabel(r"Initialization Variance $\sigma^2$ in $\mathcal{N}(0, \sigma^2)$", fontsize=11)
+    ax.set_ylabel("Learning Rate (SGD)", fontsize=11)
+    ax.set_title(
+        f"Validation MSE Across Learning Rate & Initialization Variance\n"
+        f"(Trivial Mean-Image Baseline MSE = {baseline_mse:.4f}; bold = beats baseline)",
+        fontsize=11.5,
+    )
+
+    # Colorbar + explicit legend entry for diverged cells
+    cbar = fig.colorbar(im, ax=ax, pad=0.02)
+    cbar.set_label("Validation MSE (log scale)", fontsize=10)
+
+    legend_elements = [
+        Patch(facecolor="#2b2b2b", edgecolor="black", label="Diverged / Overflow (NaN or Inf)")
+    ]
+    ax.legend(handles=legend_elements, loc="upper right", framealpha=0.95)
 
     plt.tight_layout()
     plt.savefig(save_path, dpi=300)

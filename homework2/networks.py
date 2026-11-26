@@ -7,7 +7,9 @@ class AutoEncoder(Layer):
                  layers = (784, 128, 16, 128, 784),
                  acts: tuple[str,...] = activation_layers.keys(),
                  init: str = 'default',
-                 alpha = 0.01):
+                 alpha = 0.01,
+                 init_mean = 0.0,
+                 init_std = 1.0):
         super().__init__()
         n_layers = len(layers) - 1
         assert len(acts) == n_layers, "Must provide one act per layer transition."

@@ -50,7 +50,7 @@ class Trainer:
         batch_size: int = 64,
         max_epochs: int = 500,
         capture_snapshots: bool = False,
-        verbose: str = True):
+        verbose: bool = True):
         
         self.model = model
         self.optimizer = SGD(model.layers, lr=lr)
