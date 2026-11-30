@@ -11,7 +11,7 @@ ACTS = ('leaky_relu', 'linear', 'leaky_relu', 'sigmoid')
 LOSS = 'bce'
 LR = 1e-2
 BATCH_SIZE = 64
-FIXED_EPOCHS = 50
+FIXED_EPOCHS = 100
 
 def main():
     t0 = time.perf_counter()
@@ -42,9 +42,9 @@ def b1():
 
    
 def b2():
-    dataset, trainer = main()
+    dataset = Dataset(train_csv='homework2/THA2train.csv', val_csv='homework2/THA2validate.csv')
     
-    lrs = [1e-5,1e-4,1e-3,1e-2]
+    lrs = [1e-5,1e-4,1e-3,1e-2,1e-1]
     sigma_sqs = [0,0.2,0.4,0.6,0.8,1]
     
     mse_grid = np.full((len(lrs), len(sigma_sqs)), np.nan, dtype=np.float64)
@@ -54,7 +54,7 @@ def b2():
             np.random.seed(SEED)
             std = float(np.sqrt(sigma_sq))
 
-            model = AutoEncoder(acts=ACTS, init="normal", std=std)
+            model = AutoEncoder(acts=ACTS, init="normal", init_std=std)
 
             trainer = Trainer(
                 model=model,

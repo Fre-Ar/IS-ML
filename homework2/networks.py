@@ -17,7 +17,7 @@ class AutoEncoder(Layer):
         
         for i in range(len(layers) - 1):
             linear = LinearLayer(layers[i], layers[i + 1])
-            INITS[init](linear, act=acts[i], alpha=alpha)
+            INITS[init](linear, act=acts[i], alpha=alpha, mean=init_mean, std=init_std)
             self.layers.append(linear)
             self.layers.append(activation_layers[acts[i]](alpha=alpha))
 
