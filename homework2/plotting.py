@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
+from matplotlib.colors import TwoSlopeNorm
 from matplotlib.patches import Patch
 from data import CLASS_NAMES
 from training import Trainer
@@ -208,4 +209,90 @@ def plot_lr_init_heatmap(
 
     plt.tight_layout()
     plt.savefig(save_path, dpi=300)
+    plt.show()
+    
+
+def plot_layer_activations(
+    model,
+    trainer,
+    val_x: np.ndarray,
+    val_y: np.ndarray,
+    title_prefix: str = "Best Model",
+    save_path: str = "activations_best.png",
+):
+    """Plot 3x3 heatmaps of post-activation outputs for h^(0), z, and h^(1) at Init, Half, End."""
+    # Sort validation samples by category 0..9
+    order = np.argsort(val_y)
+    x_sorted = val_x[order]
+    y_sorted = val_y[order]
+
+    # Find category boundaries and midpoints for y-axis ticks
+    boundaries = [np.where(y_sorted == c)[0][0] for c in range(10)]
+    midpoints = [
+        (boundaries[c] + (boundaries[c + 1] if c < 9 else len(y_sorted))) / 2
+        for c in range(10)
+    ]
+
+    stages = [("init", "Initialization"), ("half", "Half Training"), ("end", "End of Training")]
+    layer_names = [r"$h^{(0)}$ (128)", r"$z$ (16)", r"$h^{(1)}$ (128)"]
+
+    # Collect activations: stage_acts[stage_key] = [h0, z, h1]
+    stage_acts = {}
+    for key, _ in stages:
+        trainer._restore_weights_snapshot(trainer.snapshots[key])
+        _, states = model.forward_with_states(x_sorted)
+        stage_acts[key] = states[:3]  # [h0, z, h1], exclude x_hat
+
+    # Sort neurons by standard deviation at 'end' so dead/constant units group on the left
+    neuron_orders = [
+        np.argsort(stage_acts["end"][col].std(axis=0)) for col in range(3)
+    ]
+
+    fig, axes = plt.subplots(3, 3, figsize=(15, 11), sharey=True)
+
+    for col in range(3):
+        # Compute shared robust color bounds across all 3 stages for this layer
+        all_vals = np.concatenate([stage_acts[k][col].ravel() for k, _ in stages])
+        p_low, p_high = np.percentile(all_vals, [1, 99])
+
+        # Use diverging norm if layer has negative values (e.g., linear z or LeakyReLU), else sequential
+        if p_low < -1e-4 and p_high > 1e-4:
+            abs_max = max(abs(p_low), abs(p_high))
+            norm = TwoSlopeNorm(vmin=-abs_max, vcenter=0.0, vmax=abs_max)
+            cmap = "RdBu_r"
+        else:
+            norm = plt.Normalize(vmin=min(0.0, p_low), vmax=max(p_high, 1e-3))
+            cmap = "viridis"
+
+        for row, (key, stage_label) in enumerate(stages):
+            ax = axes[row, col]
+            act = stage_acts[key][col][:, neuron_orders[col]]
+
+            # Fraction of dead/constant neurons (zero variance across validation set)
+            dead_pct = 100.0 * np.mean(act.std(axis=0) < 1e-4)
+
+            im = ax.imshow(act, aspect="auto", cmap=cmap, norm=norm, interpolation="nearest")
+
+            # Draw subtle horizontal lines separating the 10 clothing categories
+            for b in boundaries[1:]:
+                ax.axhline(b, color="white" if cmap == "viridis" else "black", linewidth=0.5, alpha=0.5)
+
+            if row == 0:
+                ax.set_title(f"{layer_names[col]}\n{stage_label} (Dead/Const: {dead_pct:.1f}%)", fontsize=10)
+            else:
+                ax.set_title(f"{stage_label} (Dead/Const: {dead_pct:.1f}%)", fontsize=10)
+
+            if row == 2:
+                ax.set_xlabel("Neuron ID (sorted by end std)")
+            if col == 0:
+                ax.set_yticks(midpoints)
+                ax.set_yticklabels(CLASS_NAMES, fontsize=8)
+                ax.set_ylabel("Validation Samples (by category)")
+
+        # Add one shared colorbar per column below the bottom subplot
+        cbar = fig.colorbar(im, ax=axes[:, col], orientation="horizontal", fraction=0.025, pad=0.06)
+        cbar.set_label("Activation Output", fontsize=8.5)
+
+    plt.suptitle(f"{title_prefix} — Hidden & Bottleneck Neuron Activations", fontsize=13, fontweight="bold", y=0.99)
+    plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.show()

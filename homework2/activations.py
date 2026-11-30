@@ -2,7 +2,7 @@ import numpy as np
 from layers import Layer
 
 def clip(x):
-    return np.clip(x, -1028.0, 1028.0)  
+    return np.clip(x, -80.0, 80.0)  
 
 class ReLU(Layer):
     def __init__(self, **_):

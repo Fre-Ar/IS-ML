@@ -4,7 +4,7 @@ from training import Trainer
 from networks import AutoEncoder
 from data import Dataset
 from layers import LinearLayer
-from plotting import plot_loss_curves, plot_reconstructions_per_category, plot_mse_per_category, plot_lr_init_heatmap
+from plotting import *
 
 SEED = 4
 ACTS = ('leaky_relu', 'linear', 'leaky_relu', 'sigmoid')
@@ -93,8 +93,43 @@ def b2():
     
     plot_lr_init_heatmap(mse_grid, lrs, sigma_sqs, baseline_mse)
    
+def b3():
+    dataset = Dataset(train_csv='homework2/THA2train.csv', val_csv='homework2/THA2validate.csv')
+    
+    b2_results = {
+        'best' : {'lr' : 1e-3, 'sigma_sq' : 0.2},
+        'worst': {'lr' : 1e-1, 'sigma_sq' : 0.8}
+    }
+    
+    for rank, params in b2_results.items():
+        std = float(np.sqrt(params['sigma_sq']))
+        
+        model = AutoEncoder(acts=ACTS, init="normal", init_std=std)
+
+        trainer = Trainer(
+            model=model,
+            loss=LOSS,
+            lr=params['lr'],
+            batch_size=BATCH_SIZE,
+            early_stopping=False,
+            max_epochs=FIXED_EPOCHS,
+            verbose=False,
+            capture_snapshots=True
+        )
+        
+        trainer.train(dataset.train_x, dataset.val_x)
+        
+        plot_layer_activations(
+            trainer.model,
+            trainer,
+            dataset.val_x,
+            dataset.val_y,
+            title_prefix = f"{rank.capitalize()} Model",
+            save_path = f"{FOLDER}activations_{rank}.png"
+        )
     
 
 if __name__ == '__main__':
     #b1()
     b2()
+    #b3()
