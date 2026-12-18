@@ -26,7 +26,7 @@ class Trainer:
         lr (float): Learning rate for the SGD optimizer. Defaults to 0.01.
         early_stopping (bool): Whether to stop early when validation loss stops improving and restore the best weights. Defaults to True.
         patience (int): Number of epochs to wait for validation improvement before triggering early stopping. Defaults to 5.
-        min_delta (float): Mminimum decrease in validation loss to qualify as improvement. Defaults to 1e-5.
+        min_delta (float): Mminimum decrease in validation loss to qualify as improvement. Defaults to 1e-6.
         batch_size (int): Number of samples per mini-batch. Defaults to 64.
         max_epochs (int): Maximum number of training epochs. Defaults to 500.
         capture_snapshots (bool): If True, saves weight snapshots at initialization, halfway through, and at the end of training. Defaults to False.
