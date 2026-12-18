@@ -148,10 +148,9 @@ def b4():
     init = "mixed"
     losses = ["bce", "mse"]
     lrs = [1e-3, 5e-3, 1e-2, 5e-2]
-    batch_sizes = [32, 64, 128]
     
 
-    other_space = list(itertools.product(depths, hidden_dims, hidden_acts, losses, lrs, batch_sizes))
+    other_space = list(itertools.product(depths, hidden_dims, hidden_acts, losses, lrs))
 
     def _build_arch_and_acts(depth: int, hidden_dim: int, bottleneck: int, hidden_act: str):
         if depth == 1:
@@ -177,7 +176,7 @@ def b4():
         chosen_indices = rng.choice(len(other_space), size=RUNS_PER_BOTTLENECK, replace=False)
         for ci in chosen_indices:
             run_idx += 1
-            depth, h_dim, h_act, loss_name, lr, bs = other_space[ci]
+            depth, h_dim, h_act, loss_name, lr = other_space[ci]
             arch, acts = _build_arch_and_acts(depth, h_dim, z_dim, h_act)
 
             np.random.seed(SEED)
@@ -186,7 +185,7 @@ def b4():
                 model=model,
                 loss=loss_name,
                 lr=lr,
-                batch_size=bs,
+                batch_size=64,
                 max_epochs=MAX_EPOCHS,
                 patience=PATIENCE,
                 early_stopping=True,
@@ -201,7 +200,7 @@ def b4():
             val_mse = float(np.mean((preds - dataset.val_x) ** 2))
             if trainer.has_diverged or not np.isfinite(val_mse):
                 diverged_count += 1
-                print(f"[{run_idx:>2}/{total}] z={z_dim:<2} d={depth} w={h_dim:<3} {h_act:<10} {loss_name} lr={lr:<5g} bs={bs:<3} -> DIVERGED")
+                print(f"[{run_idx:>2}/{total}] z={z_dim:<2} d={depth} w={h_dim:<3} {h_act:<10} {loss_name} lr={lr:<5g} -> DIVERGED")
                 continue
 
             best_ep = int(np.argmin(trainer.history["val_loss"])) + 1
@@ -212,7 +211,6 @@ def b4():
                 "hidden_act": h_act,
                 "loss": loss_name,
                 "lr": lr,
-                "batch_size": bs,
                 "val_mse": val_mse,
                 "best_epoch": best_ep,
                 "epochs_run": len(trainer.history["train_loss"]),
@@ -227,16 +225,16 @@ def b4():
 
             print(
                 f"[{run_idx:>2}/{total}] z={z_dim:<2} d={depth} w={h_dim:<3} {h_act:<10} "
-                f"{loss_name} lr={lr:<5g} bs={bs:<3} | ep={entry['epochs_run']:>2} | val_mse={val_mse:.5f}"
+                f"{loss_name} lr={lr:<5g} | ep={entry['epochs_run']:>2} | val_mse={val_mse:.5f}"
             )
 
     print(f"\nCompleted {len(results)} valid runs ({diverged_count} diverged).")
     print(f"Best  Val MSE: {best_res['val_mse']:.5f} -> { {k: v for k, v in best_res.items() if k != 'history'} }")
     print(f"Worst Val MSE: {worst_res['val_mse']:.5f} -> { {k: v for k, v in worst_res.items() if k != 'history'} }")
-    return results, best_res, best_model, worst_res, worst_model
 
-
-
+    plot_parallel_coordinates(results)
+    plot_b4_best_worst_losses(best_res, worst_res)
+    plot_b4_best_worst_recons(best_model, worst_model, dataset.val_x, dataset.val_y)
     
 
 if __name__ == '__main__':

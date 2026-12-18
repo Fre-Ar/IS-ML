@@ -522,7 +522,6 @@ def plot_parallel_coordinates(
         ("hidden_act", "Hidden\nActivation", "cat", ["relu", "leaky_relu", "tanh"]),
         ("loss", "Training\nLoss", "cat", ["bce", "mse"]),
         ("lr", "Learning\nRate", "log10", [1e-3, 5e-3, 1e-2, 5e-2]),
-        ("batch_size", "Batch\nSize", "cat", [32, 64, 128]),
         ("val_mse", "Validation\nMSE", "log_mse", None),
     ]
 
@@ -631,7 +630,7 @@ def plot_b4_best_worst_losses(best_res: dict, worst_res: dict, save_path: str = 
         ax.set_title(
             f"{label} — Val MSE: {res['val_mse']:.5f}\n"
             f"(z={res['bottleneck_size']}, d={res['depth']}, w={res['hidden_dim']}, "
-            f"{res['hidden_act']}, {loss_upper}, lr={res['lr']:g}, bs={res['batch_size']})",
+            f"{res['hidden_act']}, {loss_upper}, lr={res['lr']:g})",
             fontsize=9.5,
         )
         ax.set_xlabel("Epoch")
